@@ -33,7 +33,7 @@ test('the free letter stays at its place while the rest is typed around it', () 
   for (let i = 0; i < 6; i++) assert.equal(withFree('salmon'.slice(0, i) + 'salmon'.slice(i + 1), i, 'salmon'[i]), 'salmon');
 });
 test('no word repeats until all have been played', () => {
-  const words = ['a', 'b', 'c']; let seen = [], got = [];
+  const words = ['a', 'b', 'c']; const got = []; let seen = [];
   for (let i = 0; i < 3; i++) { const r = pickWord(words, seen); got.push(r.word); seen = r.seen; }
   assert.deepEqual([...got].sort(), words);
   assert.notEqual(pickWord(words, seen).word, got[2]);
