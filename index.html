@@ -8,13 +8,14 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="backdrop" aria-hidden="true"></div>
 <main id="game">
   <section class="side">
-    <h1 id="title" tabindex="-1">Wordee</h1>
+    <h1 id="title" tabindex="-1" aria-label="Wordee"></h1>
     <button id="quit" class="text-btn" type="button">Give up</button>
     <div id="clues">
       <p id="clue"></p>
-      <p id="tip">First, pick a place from 1 to 6. You get the right letter there for free.</p>
+      <p id="tip">Pick a place, 1 to 6, for a free right letter!</p>
       <ol id="letter-clues" aria-live="polite"></ol>
     </div>
     <div id="result" hidden>
@@ -28,17 +29,19 @@
     </ul>
   </section>
   <section class="play">
-    <div class="tray">
+    <div class="tray" id="tray">
       <div id="asks" class="row" role="group" aria-label="Letter riddles"></div>
       <div id="board" role="group" aria-label="Your guesses"></div>
     </div>
     <p id="message" role="status"></p>
+    <p id="joke" class="sr-only" role="status"></p>
     <div id="keys" role="group" aria-label="Keyboard"></div>
   </section>
 </main>
 <noscript>Wordee needs JavaScript to run.</noscript>
 <script src="answers.js"></script>
 <script src="words.js"></script>
+<script src="jokes.js"></script>
 <script src="logic.js"></script>
 <script src="game.js"></script>
 </body>
