@@ -93,7 +93,7 @@ h1:focus{outline:none}
  #keys .wide{font-size:.8125rem}
 }
 @media(max-width:860px) and (max-height:700px){#keys button{height:2.6rem}}
-@media(max-width:860px) and (max-height:639px) and (min-height:481px){
+@media(max-width:860px) and (max-height:660px) and (min-height:481px){
  #game{--s:max(1.7rem,calc((100dvh - 24.5rem)/6 - .3rem));gap:.35rem}
  #clues{min-height:4.6rem}#asks button{height:1.7rem}#keys button{height:2.3rem}
 }
@@ -119,4 +119,89 @@ h1:focus{outline:none}
  #keys button{height:2.6rem}
  #keys .wide{font-size:.75rem}
 }
+/* ---------- the show ---------- */
+/* The pick-a-place instruction: bold, and flashing about once a second until a place is picked */
+#tip{text-wrap:balance}
+#tip.flash{width:fit-content;font-weight:700;font-size:1.3rem;line-height:1.25;padding:.6rem .9rem;border-radius:.7rem;border:3px solid var(--ink);background:var(--ink);color:#fff;animation:flash 1.1s steps(1) infinite}
+@keyframes flash{50%{background:#fff;color:var(--ink)}}
+#asks.choosing button:not(:disabled){animation:flash-num 1.1s steps(1) infinite}
+@keyframes flash-num{50%{background:var(--present)}}
+@media(max-width:860px),(max-height:480px){#tip.flash{font-size:min(1rem,4.1vw);line-height:1.2;padding:.3rem .5rem}}
+#letter-clues .current{animation:hint .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hint{from{transform:translateX(-.8rem) scale(.96);opacity:0}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#game{position:relative}
+.tray{position:relative;box-shadow:0 .5rem 0 #0f0c19;margin-bottom:.5rem}
+.cell{box-shadow:inset 0 .2rem 0 #2a243c}
+.die>span{box-shadow:inset 0 calc(var(--s)*-.07) 0 #211c3029}
+.die>span>.pips{width:62%}
+#keys button{box-shadow:inset 0 -.2rem 0 #211c3029}
+#keys button:active{box-shadow:none}
+
+#title span{display:inline-block;position:relative;animation:drop .6s cubic-bezier(.3,1.5,.5,1) calc(var(--n)*60ms) backwards}
+#title:hover span,#title.wave span{animation:wave .7s ease-in-out calc(var(--n)*70ms) 2}
+@keyframes drop{from{transform:translateY(-60%) rotate(-14deg);opacity:0}}
+@keyframes wave{40%{transform:translateY(-18%) rotate(5deg)}70%{transform:scaleY(.88);transform-origin:bottom}}
+.peep{position:absolute;left:50%;top:58%;width:.4em;height:.4em;margin:-.2em;border-radius:50%;background:#fff;border:.035em solid var(--ink)}
+.peep::after{content:"";position:absolute;inset:26%;border-radius:50%;background:var(--ink);transform:translate(calc(var(--ex,0)*45%),calc(var(--ey,0)*45%));transition:transform .15s}
+
+.guy{position:absolute;inset:0;pointer-events:none}
+.cell:has(.guy){z-index:2}
+.guy svg{width:100%;height:100%;overflow:visible;display:block}
+.guy .ink{fill:var(--ink)}
+.guy .line,.guy .cross{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.guy .white{fill:#fff;stroke:var(--ink);stroke-width:4}
+.guy .pupil{fill:var(--ink);transform:translate(calc(var(--ex,0)*4.5px),calc(var(--ey,0)*4.5px));transition:transform .15s}
+.guy .tongue{fill:#ff6f86;stroke:var(--ink);stroke-width:3}
+.guy .glint{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round}
+.guy .gold{fill:none;stroke:#8a4b00;stroke-width:4.5}
+.guy .cross{display:none}
+.guy .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s var(--blink,0s) infinite}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.08)}}
+.faint .pupil{display:none}.faint .guy .cross{display:block}.faint .eye{animation:none}
+.faint .cell:has(.guy){transform:rotate(9deg) translateY(4%);transition:transform .5s cubic-bezier(.4,1.8,.6,1)}
+
+.guy .limbs .line{stroke:var(--bone)}
+.guy .shades{stroke:#fff;stroke-width:2.5}
+.cell:has(.guy) .top::after{display:none} /* the face already says right spot */
+.limbs{opacity:0}
+.arm-l{transform-origin:3px 55px}.arm-r{transform-origin:97px 55px}
+.party{animation:var(--dance) 1.5s ease-in-out var(--wait,0ms);z-index:3}
+.party .limbs{animation:limbs 1.5s var(--wait,0ms)}
+.party .arm-l{animation:flap .25s var(--wait,0ms) 6 alternate}
+.party .arm-r{animation:flap .25s var(--wait,0ms) 6 alternate-reverse}
+@keyframes limbs{0%{opacity:0}8%,88%{opacity:1}100%{opacity:0}}
+@keyframes flap{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+@keyframes hop{0%,30%,60%,100%{transform:none}8%{transform:scale(1.12,.82)}18%{transform:translateY(-38%) rotate(-9deg)}45%{transform:translateY(-30%) rotate(10deg)}70%{transform:scale(1.1,.86)}82%{transform:translateY(-18%)}}
+@keyframes twist{0%,100%{transform:none}15%{transform:translateY(-16%) rotate(-20deg)}35%{transform:translateY(-16%) rotate(20deg)}55%{transform:translateY(-22%) rotate(-20deg)}85%{transform:translateY(-22%) rotate(360deg)}99.9%{transform:rotate(360deg)}}
+@keyframes shimmy{0%,100%{transform:none}10%,40%,70%{transform:translate(-13%,-10%) skewX(9deg)}25%,55%,85%{transform:translate(13%,-10%) skewX(-9deg)}}
+.fidget{animation:fidget .5s ease-in-out}
+@keyframes fidget{25%{transform:rotate(-7deg)}50%{transform:rotate(6deg)}75%{transform:rotate(-3deg)}}
+.slump{animation:slump .55s ease-out}
+@keyframes slump{40%{transform:translateY(7%) scale(1.05,.86)}}
+
+.bubble{position:absolute;z-index:5;transform:translateX(-50%);width:max-content;max-width:min(17rem,92%);background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:1rem;padding:.5rem .85rem;font-weight:700;font-size:1.125rem;line-height:1.2;text-align:center;pointer-events:none;animation:talk .35s cubic-bezier(.3,1.7,.5,1)}
+.bubble::after{content:"";position:absolute;top:calc(-.4rem - 3px);left:clamp(1rem,var(--tail),calc(100% - 1rem));width:.8rem;height:.8rem;margin-left:-.4rem;background:#fff;border:solid var(--ink);border-width:3px 0 0 3px;transform:rotate(45deg)}
+@keyframes talk{from{transform:translate(-50%,-40%) scale(.3) rotate(-8deg);opacity:0}}
+
+.confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9}
+.confetti i{position:absolute;left:0;top:0;width:.9rem;height:.9rem;border-radius:22%;background:var(--bone);border:2px solid var(--ink);transform:scale(0)}
+.confetti .round{border-radius:50%;background:var(--ink)}.confetti .green{background:var(--correct)}.confetti .amber{background:var(--present)}
+
+#backdrop{position:fixed;inset:0;overflow:hidden;z-index:-1;perspective:70rem}
+.big-die{--b:11rem;position:absolute;width:var(--b);height:var(--b);transform-style:preserve-3d;animation:tumble 46s linear infinite}
+.big-die>span{position:absolute;inset:0;display:grid;place-items:center;border-radius:14%;background:color-mix(in srgb,var(--page) 93%,var(--ink));color:color-mix(in srgb,var(--page) 82%,var(--ink));backface-visibility:hidden;transition:background-color .5s,color .5s}
+.big-die .pips{width:70%}
+.big-die .front{transform:translateZ(calc(var(--b)/2))}
+.big-die .back{transform:rotateX(180deg) translateZ(calc(var(--b)/2))}
+.big-die .under{transform:rotateX(90deg) translateZ(calc(var(--b)/2))}
+.big-die .top{transform:rotateX(-90deg) translateZ(calc(var(--b)/2))}
+.big-die .left{transform:rotateY(-90deg) translateZ(calc(var(--b)/2))}
+.big-die .right{transform:rotateY(90deg) translateZ(calc(var(--b)/2))}
+.big-die .left,.big-die .right{background:color-mix(in srgb,var(--page) 89%,var(--ink))}
+.big-die .top,.big-die .under{background:color-mix(in srgb,var(--page) 96%,#fff)}
+.b1{left:-3rem;top:-2rem}.b2{--b:7rem;left:27%;top:6%;animation-duration:38s;animation-delay:-9s}.b3{--b:14rem;right:-3rem;top:16%;animation-duration:60s;animation-delay:-21s}.b4{--b:9rem;left:12%;bottom:-2rem;animation-delay:-30s}.b5{--b:6.5rem;right:9%;bottom:7%;animation-duration:34s;animation-delay:-14s}
+@media(max-width:860px){.b1{--b:6rem;left:-2rem;top:-2rem}.b2{--b:3.5rem;left:62%;top:1%}.b3{--b:6.5rem;right:-3.5rem;top:auto;bottom:-2rem}.b4{--b:4.5rem;left:4%;bottom:-1.5rem}.b5{display:none}}
+@keyframes tumble{from{transform:rotate3d(1,.8,.3,20deg)}to{transform:rotate3d(1,.8,.3,380deg)}}
+.big-die{transform:rotate3d(1,.8,.3,35deg)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

@@ -25,6 +25,10 @@ test('every letter of every answer has its own riddle', () => {
     for (const c of clues) assert.ok(!c.toLowerCase().includes(w), w);
   }
 });
+test('every letter has jokes to tell', () => {
+  const { JOKES } = require('../jokes.js');
+  for (const ch of 'abcdefghijklmnopqrstuvwxyz') assert.ok(JOKES[ch].length >= 2 && JOKES[ch].every(j => j.length < 44), ch);
+});
 test('the free letter stays at its place while the rest is typed around it', () => {
   for (let i = 0; i < 6; i++) assert.equal(withFree('salmon'.slice(0, i) + 'salmon'.slice(i + 1), i, 'salmon'[i]), 'salmon');
 });
