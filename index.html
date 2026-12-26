@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wordee: a six-letter word game</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23211c30'/><g fill='%23fbf3e0'><circle cx='10' cy='8' r='3'/><circle cx='22' cy='8' r='3'/><circle cx='10' cy='16' r='3'/><circle cx='22' cy='16' r='3'/><circle cx='10' cy='24' r='3'/><circle cx='22' cy='24' r='3'/></g></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <section class="side">
+    <h1 id="title" tabindex="-1">Wordee</h1>
+    <button id="quit" class="text-btn" type="button">Give up</button>
+    <div id="clues">
+      <p id="clue"></p>
+      <p id="tip">First, pick a place from 1 to 6. You get the right letter there for free.</p>
+      <ol id="letter-clues" aria-live="polite"></ol>
+    </div>
+    <div id="result" hidden>
+      <p id="result-text"></p>
+      <button id="again" type="button">New word</button>
+    </div>
+    <ul class="key" aria-label="What the colours mean">
+      <li><i class="chip correct"></i>Right spot</li>
+      <li><i class="chip present"></i>Wrong spot</li>
+      <li><i class="chip absent"></i>Not in the word</li>
+    </ul>
+  </section>
+  <section class="play">
+    <div class="tray">
+      <div id="asks" class="row" role="group" aria-label="Letter riddles"></div>
+      <div id="board" role="group" aria-label="Your guesses"></div>
+    </div>
+    <p id="message" role="status"></p>
+    <div id="keys" role="group" aria-label="Keyboard"></div>
+  </section>
+</main>
+<noscript>Wordee needs JavaScript to run.</noscript>
+<script src="answers.js"></script>
+<script src="words.js"></script>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
