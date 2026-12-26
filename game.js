@@ -17,6 +17,16 @@ let memory = [];
 function loadSeen() { try { const v = JSON.parse(localStorage.getItem('wordee:seen')); if (Array.isArray(v)) return v; } catch {} return memory; }
 function saveSeen(seen) { memory = seen; try { localStorage.setItem('wordee:seen', JSON.stringify(seen)); } catch {} }
 
+// The game in progress survives a reload.
+function saveGame() {
+  const { word, clues, free, guess, lines, asked, hint, tapped, looks } = g;
+  try {
+    if (g.over) localStorage.removeItem('wordee:game');
+    else localStorage.setItem('wordee:game', JSON.stringify({ word, clues, free, guess, lines, asked: [...asked], hint, tapped, looks: looks.map(l => LOOKS.indexOf(l)), color }));
+  } catch {}
+}
+function loadGame() { try { return readGame(localStorage.getItem('wordee:game'), ANSWERS, LETTER_RIDDLES); } catch { return null; } }
+
 let g = null; // the current game
 let quitArmed = false;
 let color = Math.floor(Math.random() * PAGE_COLORS.length);
@@ -112,14 +122,14 @@ for (let n = 1; n <= 5; n++) {
 }
 
 /* ---------- game ---------- */
-function start() {
-  const { word, seen } = pickWord(Object.keys(ANSWERS), loadSeen());
-  saveSeen(seen);
+function start(saved = null) {
+  let word = saved?.word;
+  if (!saved) { const next = pickWord(Object.keys(ANSWERS), loadSeen()); word = next.word; saveSeen(next.seen); }
   hush();
   $('board').classList.remove('faint');
   $('title').classList.remove('wave');
-  g = { word, guess: '', row: 0, clues: letterClues(word, LETTER_RIDDLES), asked: new Set(), tapped: 0, free: -1, found: new Set(), looks: shuffled(LOOKS), busy: false, over: false };
-  color = (color + 1) % PAGE_COLORS.length;
+  g = { word, guess: '', row: 0, lines: [], clues: saved?.clues ?? letterClues(word, LETTER_RIDDLES), asked: new Set(), hint: -1, tapped: 0, free: -1, found: new Set(), looks: saved ? saved.looks.map(i => LOOKS[i]) : shuffled(LOOKS), busy: false, over: false };
+  color = saved ? saved.color : (color + 1) % PAGE_COLORS.length;
   document.body.style.setProperty('--page', PAGE_COLORS[color]);
   $('clue').textContent = ANSWERS[word][0];
   $('letter-clues').replaceChildren();
@@ -145,7 +155,39 @@ function start() {
   }));
   document.querySelectorAll('#keys button').forEach(b => { b.classList.remove('correct', 'present', 'absent'); if (b.dataset.k.length === 1) b.setAttribute('aria-label', b.dataset.k); });
   say(''); drawRow();
-  $('title').focus({ preventScroll: true });
+  if (saved) resume(saved);
+  saveGame();
+  if (!g.over) $('title').focus({ preventScroll: true });
+}
+
+// Put a saved game back as it was, without replaying the show.
+function resume(saved) {
+  if (saved.free < 0) return;
+  placeFree(saved.free);
+  g.tapped = saved.tapped;
+  for (const guess of saved.lines) {
+    const marks = scoreGuess(guess, g.word), row = $('board').children[g.row];
+    row.querySelectorAll('.cell').forEach((cell, i) => {
+      const d = makeDie(guess[i]);
+      d.classList.add('rolled'); d.querySelector('.top').classList.add(marks[i]);
+      cell.replaceChildren(d);
+      if (marks[i] === 'correct') { g.found.add(i); cell.append(makeFace(g.looks[i])); }
+    });
+    row.setAttribute('aria-label', spokenLine(g.row, guess, marks));
+    markKeys(guess, marks);
+    g.lines.push(guess);
+    if (guess === g.word || g.row === TRIES - 1) return finish(guess === g.word); // it was closed while the last dice rolled
+    g.row++;
+  }
+  saved.asked.forEach(i => ask(i, true));
+  if (saved.hint >= 0) ask(saved.hint, true);
+  if (saved.asked.length - saved.tapped < saved.lines.length) { // closed before the last line's hint arrived
+    const due = g.clues.findIndex((_, i) => !g.found.has(i) && !g.asked.has(i));
+    if (due >= 0) ask(due, true);
+  }
+  g.guess = saved.guess;
+  drawRow();
+  say('Welcome back. Your game is just as you left it.');
 }
 
 function makeDie(letter) {
@@ -190,6 +232,12 @@ function press(k) {
   const last = g.guess.length - 1;
   lookAt(Math.min(last + 1, 5) / 2.5 - 1, .7);
   hush(); say(''); drawRow(k === 'back' ? -1 : last < g.free ? last : last + 1);
+  saveGame();
+}
+
+function spokenLine(n, guess, marks) {
+  const spoken = { correct: 'right spot', present: 'wrong spot', absent: 'not in the word' };
+  return `Try ${n + 1}: ${marks.map((m, i) => `${guess[i].toUpperCase()} ${spoken[m]}`).join(', ')}`;
 }
 
 function reject(text) {
@@ -211,14 +259,14 @@ function submit() {
     d.style.setProperty('--d', i * STAGGER_MS + 'ms');
     void d.offsetWidth; d.classList.add('rolled');
   });
-  const spoken = { correct: 'right spot', present: 'wrong spot', absent: 'not in the word' };
-  const text = marks.map((m, i) => `${guess[i].toUpperCase()} ${spoken[m]}`).join(', ');
-  row.setAttribute('aria-label', `Try ${g.row + 1}: ${text}`);
+  row.setAttribute('aria-label', spokenLine(g.row, guess, marks));
   g.busy = true;
+  g.lines.push(guess); g.guess = '';
+  saveGame(); // before the dice land, so a reload cannot take the line back
   setTimeout(() => { if (g === game) settle(guess, marks); }, calm.matches ? 0 : ROLL_MS + STAGGER_MS * (SIZE - 1));
 }
 
-function settle(guess, marks) {
+function markKeys(guess, marks) {
   const rank = { absent: 1, present: 2, correct: 3 }, spoken = { correct: 'right spot', present: 'in the word', absent: 'not in the word' };
   marks.forEach((m, i) => {
     const b = document.querySelector(`#keys [data-k="${guess[i]}"]`);
@@ -227,6 +275,10 @@ function settle(guess, marks) {
     b.classList.remove('correct', 'present', 'absent'); b.classList.add(m);
     b.setAttribute('aria-label', `${guess[i]}, ${spoken[m]}`);
   });
+}
+
+function settle(guess, marks) {
+  markKeys(guess, marks);
   g.busy = false;
   const cells = [...$('board').children[g.row].querySelectorAll('.cell')];
   const fresh = marks.flatMap((m, i) => m === 'correct' && !g.found.has(i) ? [i] : []);
@@ -246,10 +298,12 @@ function settle(guess, marks) {
     ask(next, true);
     say(matchMedia('(max-width: 860px), (max-height: 480px)').matches ? `Hint for letter ${next + 1} is by the riddle` : `Hint for letter ${next + 1}: ${g.clues[next]}`);
   } else say('You have found every place. Now put them together!');
+  saveGame();
 }
 
 function finish(won, gaveUp = false) {
   g.over = true;
+  saveGame();
   $('asks').classList.remove('choosing'); $('board').classList.remove('choosing');
   const tries = g.row + 1, asked = g.tapped;
   const how = won ? `You got it in ${tries} ${tries === 1 ? 'try' : 'tries'}${asked ? ` with ${asked} extra ${asked === 1 ? 'hint' : 'hints'}` : ''}.` : gaveUp ? 'That was the word.' : 'That was the word. Out of tries this time.';
@@ -271,10 +325,8 @@ function finish(won, gaveUp = false) {
 }
 
 /* ---------- the free first letter: the player picks where ---------- */
-function chooseStart(i) {
-  if (g.over || g.free >= 0) return;
-  disarmQuit();
-  g.free = i;
+function placeFree(i) {
+  g.free = i; g.found.add(i);
   const letter = g.word[i];
   $('asks').classList.remove('choosing'); $('board').classList.remove('choosing');
   [...$('asks').children].forEach((b, n) => {
@@ -285,10 +337,16 @@ function chooseStart(i) {
   const key = document.querySelector(`#keys [data-k="${letter}"]`);
   key.classList.add('correct'); key.setAttribute('aria-label', `${letter}, right spot`);
   $('tip').classList.remove('flash');
-  $('tip').textContent = 'Now type the other five letters. You get a new hint after each line, or tap a ? to get one early.';
+  $('tip').textContent = 'Now type the other five letters. You get a hint after each line, or tap a ? to get one early.';
+}
+function chooseStart(i) {
+  if (g.over || g.free >= 0) return;
+  disarmQuit();
+  placeFree(i);
+  const letter = g.word[i];
   say(`Letter ${i + 1} is ${letter.toUpperCase()}.`);
   drawRow();
-  g.found.add(i);
+  saveGame();
   const cell = $('board').children[g.row].querySelectorAll('.cell')[i];
   party(cell, 0); joke([[cell, letter]]);
   $('title').focus({ preventScroll: true });
@@ -312,6 +370,8 @@ function ask(i, earned = false) {
     list.insertBefore(li, [...list.children].find(n => Number(n.dataset.i) > i) || null);
     const b = $('asks').children[i]; b.classList.add('asked'); b.textContent = i + 1;
   }
+  g.hint = i;
+  saveGame();
   // Small screens show only the riddle asked for last; tapping a number brings it back.
   [...list.children].forEach(n => n.classList.toggle('current', Number(n.dataset.i) === i));
 }
@@ -324,7 +384,7 @@ $('quit').onclick = e => {
   if (quitArmed) return finish(false, true);
   quitArmed = true; $('quit').textContent = 'Show the answer?';
 };
-$('again').onclick = start;
+$('again').onclick = () => start();
 
 /* ---------- keyboards ---------- */
 ['qwertyuiop', 'asdfghjkl', '>zxcvbnm<'].forEach(line => {
@@ -351,4 +411,4 @@ addEventListener('keydown', e => {
   }
 });
 
-start();
+start(loadGame());
